@@ -1,8 +1,8 @@
 import { t, useI18n } from '@/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Flag, ShieldOff } from 'lucide-react';
+import { Flag, ShieldOff } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 import { ChatThread } from '@/components/ChatThread';
 import { blocksService } from '@/services/blocks.service';
@@ -10,6 +10,7 @@ import { chatService } from '@/services/chat.service';
 import { deuBoraService } from '@/services/deu-bora.service';
 import { reportsService } from '@/services/reports.service';
 import { ApiError } from '@/shared/api/client';
+import { BackButton } from '@/shared/ui/BackButton';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
@@ -26,7 +27,6 @@ const REPORT_CATEGORIES: { value: ReportCategory; label: string }[] = [
 export function DirectChat() {
   useI18n();
   const { conversationId } = useParams<{ conversationId: string }>();
-  const navigate = useNavigate();
   const [reportOpen, setReportOpen] = useState(false);
   const [reportCategory, setReportCategory] = useState<ReportCategory | null>(null);
   const [reportSent, setReportSent] = useState(false);
@@ -59,12 +59,7 @@ export function DirectChat() {
     <div className="app-shell flex min-h-dvh flex-col bg-background px-5 pb-4 pt-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          <BackButton fallback="/matches" />
           <p className="font-bold">{match?.user.name ?? 'Conversa'}</p>
         </div>
         <div className="flex gap-2">

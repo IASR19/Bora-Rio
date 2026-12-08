@@ -1,8 +1,8 @@
 import { t, useI18n } from '@/i18n';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
+import { BackButton } from '@/shared/ui/BackButton';
 import { cn } from '@/utils/cn';
 
 const FAQ = [
@@ -47,16 +47,9 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 
 export function Support() {
   useI18n();
-  const navigate = useNavigate();
-
   return (
     <div className="bg-background px-5 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/profile" />
 
       <h1 className="mt-4 text-2xl font-extrabold">{t('Ajuda e suporte')}</h1>
 

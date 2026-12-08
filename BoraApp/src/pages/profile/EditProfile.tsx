@@ -1,5 +1,4 @@
 import { t, useI18n } from '@/i18n';
-import { ArrowLeft } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -8,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useCityLocation } from '@/hooks/useCityLocation';
 import { usersService } from '@/services/users.service';
 import { ApiError } from '@/shared/api/client';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { resizeImageToBase64 } from '@/utils/image';
@@ -71,12 +71,7 @@ export function EditProfile() {
 
   return (
     <div className="bg-background px-5 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/profile" />
 
       <h1 className="mt-4 text-2xl font-extrabold">{t('Editar perfil')}</h1>
 

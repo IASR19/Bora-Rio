@@ -9,7 +9,7 @@ export class InvalidCredentialsException extends BusinessException {
 
 export class EmailAlreadyRegisteredException extends BusinessException {
   constructor() {
-    super('Email already registered', CommonErrorCodes.DUPLICATED_RESOURCE);
+    super('Email already registered', CommonErrorCodes.DUPLICATED_RESOURCE, 'email');
   }
 }
 

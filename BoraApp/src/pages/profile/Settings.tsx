@@ -1,11 +1,11 @@
 import { t, useI18n } from '@/i18n';
-import { ArrowLeft, Globe } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { useAuth } from '@/context/AuthContext';
 import { usersService } from '@/services/users.service';
+import { BackButton } from '@/shared/ui/BackButton';
 
 function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: () => void; disabled?: boolean }) {
   useI18n();
@@ -31,7 +31,6 @@ function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (
 
 export function Settings() {
   useI18n();
-  const navigate = useNavigate();
   const { user, refreshUser } = useAuth();
   const [saving, setSaving] = useState(false);
 
@@ -48,12 +47,7 @@ export function Settings() {
 
   return (
     <div className="bg-background px-5 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/profile" />
 
       <h1 className="mt-4 text-2xl font-extrabold">{t('Configurações')}</h1>
 

@@ -3,6 +3,7 @@ import { Compass, MapPin, PartyPopper, QrCode, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { isInstalledApp } from '@/pages/landing/isInstalledApp';
+import { useSafeBack } from '@/shared/ui/BackButton';
 
 const ACTIONS = [
   { label: 'BORA agora', icon: PartyPopper, to: '/explore' },
@@ -15,12 +16,13 @@ const ACTIONS = [
 export function BoraQuickActions() {
   useI18n();
   const navigate = useNavigate();
+  const goBack = useSafeBack('/home');
   const actions = isInstalledApp()
     ? ACTIONS.map((a) => (a.label === 'Check-in' ? { ...a, label: 'Escanear QR', to: '/scan' } : a))
     : ACTIONS;
 
   return (
-    <div className="app-shell flex min-h-dvh flex-col justify-end bg-black/60 px-4 pb-28" onClick={() => navigate(-1)}>
+    <div className="app-shell flex min-h-dvh flex-col justify-end bg-black/60 px-4 pb-28" onClick={goBack}>
       <div className="space-y-2 rounded-2xl border border-border bg-surface p-3" onClick={(e) => e.stopPropagation()}>
         {actions.map(({ label, icon: Icon, to }) => (
           <button

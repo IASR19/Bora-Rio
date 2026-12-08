@@ -27,6 +27,7 @@ export function VenueTypesStep() {
 
   return (
     <PreferencesLayout
+      backTo="/preferences/music"
       step={3}
       total={5}
       title={t('Tipo de ambiente')}

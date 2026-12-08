@@ -2,7 +2,7 @@ import { domainLabel } from '@/i18n/domain-label';
 import { t, useI18n, getLocale } from '@/i18n';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Flag, Heart, MapPin, Share2 } from 'lucide-react';
+import { Flag, Heart, MapPin, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -11,6 +11,7 @@ import { favoritesService } from '@/services/favorites.service';
 import { reportsService } from '@/services/reports.service';
 import { venuesService } from '@/services/venues.service';
 import { ApiError } from '@/shared/api/client';
+import { BackButton } from '@/shared/ui/BackButton';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
@@ -160,12 +161,7 @@ export function EventDetail() {
       <div className="relative h-64 w-full bg-bora-gradient-soft">
         <CoverImage src={event.coverImageUrl ?? venue.coverImageUrl} alt={event.name} />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur"
-          >
-            <ArrowLeft className="h-5 w-5 text-white" />
-          </button>
+          <BackButton fallback="/home" variant="overlay" />
           <div className="flex gap-2">
             <button
               onClick={handleShare}

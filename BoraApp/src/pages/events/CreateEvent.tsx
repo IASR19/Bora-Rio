@@ -1,13 +1,14 @@
 import { domainLabel } from '@/i18n/domain-label';
 import { t, useI18n } from '@/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useBusinessMe } from '@/pages/business/BusinessLayout';
 import { eventsService } from '@/services/events.service';
 import { ApiError } from '@/shared/api/client';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { Input } from '@/shared/ui/Input';
@@ -87,13 +88,7 @@ export function CreateEvent() {
   const label = 'mb-2 block text-sm font-semibold text-muted';
   return (
     <div className="bg-background px-5 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        aria-label={t('Voltar')}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/business/events" />
 
       <h1 className="mt-4 text-2xl font-extrabold">{t('Criar evento')}</h1>
       <p className="mt-1 text-sm text-muted">

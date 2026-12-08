@@ -11,6 +11,7 @@ import { BudgetStep } from './pages/preferences/BudgetStep';
 import { IntentionsStep } from './pages/preferences/IntentionsStep';
 import { MusicStep } from './pages/preferences/MusicStep';
 import { VenueTypesStep } from './pages/preferences/VenueTypesStep';
+import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { Login } from './pages/auth/Login';
 import { Register } from './pages/auth/Register';
 import { Verification } from './pages/auth/Verification';
@@ -91,6 +92,7 @@ export default function App() {
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/permissions" element={<Permissions />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/register" element={<Register />} />
         <Route path="/verification" element={<Verification />} />
         <Route

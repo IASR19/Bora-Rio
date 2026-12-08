@@ -1,11 +1,12 @@
 import { t, useI18n } from '@/i18n';
-import { ArrowLeft, QrCode } from 'lucide-react';
+import { QrCode } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '@/context/AuthContext';
 import { checkinsService } from '@/services/checkins.service';
 import { ApiError } from '@/shared/api/client';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { savePendingCheckin } from '@/utils/pendingCheckin';
 import { getDeviceId } from '@/utils/deviceId';
@@ -57,14 +58,7 @@ export function CheckIn() {
 
   return (
     <div className="app-shell flex min-h-dvh flex-col bg-background px-6 pb-10 pt-6">
-      <button
-        type="button"
-        aria-label={t('Voltar')}
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/home" />
 
       <div className="mt-8 flex flex-1 flex-col items-center justify-center text-center">
         <h1 className="text-2xl font-extrabold">{t('Faça seu check-in')}</h1>

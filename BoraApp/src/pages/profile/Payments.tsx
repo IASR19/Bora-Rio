@@ -1,8 +1,7 @@
 import { t, useI18n } from '@/i18n';
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/context/AuthContext';
+import { BackButton } from '@/shared/ui/BackButton';
 
 const STATUS_LABEL: Record<string, string> = {
   free: 'Grátis',
@@ -12,18 +11,12 @@ const STATUS_LABEL: Record<string, string> = {
 
 export function Payments() {
   useI18n();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const status = user?.subscriptionStatus ?? 'free';
 
   return (
     <div className="bg-background px-5 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/profile" />
 
       <h1 className="mt-4 text-2xl font-extrabold">{t('Pagamentos')}</h1>
 

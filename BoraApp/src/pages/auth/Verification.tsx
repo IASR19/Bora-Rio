@@ -7,9 +7,7 @@ import { useGoAfterLogin } from '@/hooks/useGoAfterLogin';
 import { authService } from '@/services/auth.service';
 import { ApiError } from '@/shared/api/client';
 import { Button } from '@/shared/ui/Button';
-
-const CODE_LENGTH = 6;
-const emptyDigits = () => Array.from({ length: CODE_LENGTH }, () => '');
+import { CodeInput, emptyCode, type CodeInputHandle } from '@/shared/ui/CodeInput';
 
 export function Verification() {
   useI18n();
@@ -17,12 +15,12 @@ export function Verification() {
   const navigate = useNavigate();
   const goAfterLogin = useGoAfterLogin();
   const { user, loading: authLoading, refreshUser, logout } = useAuth();
-  const [digits, setDigits] = useState(emptyDigits);
+  const [digits, setDigits] = useState(emptyCode);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [devCode, setDevCode] = useState<string | null>(null);
-  const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
+  const codeRef = useRef<CodeInputHandle>(null);
   const requestedRef = useRef(false);
   const leftRef = useRef(false);
   const next = (location.state as { next?: string } | null)?.next;
@@ -66,44 +64,9 @@ export function Verification() {
   if (!user) return <Navigate to="/login" replace />;
   if (verified) return null;
 
-  const handleChange = (index: number, value: string) => {
-    const cleaned = value.replace(/\D/g, '');
-    if (cleaned.length > 1) {
-      fillFrom(index, cleaned);
-      return;
-    }
-    const nextDigits = [...digits];
-    nextDigits[index] = cleaned;
-    setDigits(nextDigits);
-    if (cleaned && index < CODE_LENGTH - 1) inputsRef.current[index + 1]?.focus();
-  };
-
-  const fillFrom = (start: number, pasted: string) => {
-    const nextDigits = [...digits];
-    pasted
-      .slice(0, CODE_LENGTH - start)
-      .split('')
-      .forEach((d, i) => {
-        nextDigits[start + i] = d;
-      });
-    setDigits(nextDigits);
-    inputsRef.current[Math.min(start + pasted.length, CODE_LENGTH - 1)]?.focus();
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !digits[index] && index > 0) inputsRef.current[index - 1]?.focus();
-  };
-
-  const handlePaste = (index: number, e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
-    if (!pasted) return;
-    e.preventDefault();
-    fillFrom(pasted.length >= CODE_LENGTH ? 0 : index, pasted);
-  };
-
   const handleResend = async () => {
-    setDigits(emptyDigits());
-    inputsRef.current[0]?.focus();
+    setDigits(emptyCode());
+    codeRef.current?.focus();
     await requestCode();
   };
 
@@ -132,23 +95,8 @@ export function Verification() {
         {t('Enviamos um código para')} <span className="font-semibold">{user.email}</span>
       </p>
 
-      <div className="mt-8 flex justify-between gap-2">
-        {digits.map((digit, index) => (
-          <input
-            key={index}
-            ref={(el) => {
-              inputsRef.current[index] = el;
-            }}
-            value={digit}
-            onChange={(e) => handleChange(index, e.target.value)}
-            onKeyDown={(e) => handleKeyDown(index, e)}
-            onPaste={(e) => handlePaste(index, e)}
-            inputMode="numeric"
-            autoComplete={index === 0 ? 'one-time-code' : 'off'}
-            aria-label={`${t('Dígito')} ${index + 1}`}
-            className="h-14 w-11 rounded-xl border border-border bg-surface text-center text-xl font-bold outline-none focus:border-destaque"
-          />
-        ))}
+      <div className="mt-8">
+        <CodeInput ref={codeRef} value={digits} onChange={setDigits} />
       </div>
 
       {error && <p className="mt-4 text-sm text-destaque">{t(error)}</p>}

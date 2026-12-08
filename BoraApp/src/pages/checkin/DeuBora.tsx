@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { deuBoraService } from '@/services/deu-bora.service';
 import { eventsService } from '@/services/events.service';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { cn } from '@/utils/cn';
 
@@ -84,7 +85,8 @@ export function DeuBora() {
   }
 
   return (
-    <div className="app-shell min-h-dvh bg-background px-6 pb-10 pt-10">
+    <div className="app-shell min-h-dvh bg-background px-6 pb-10 pt-6">
+      <BackButton fallback="/home" icon="close" className="mb-4" />
       <h1 className="text-2xl font-extrabold leading-tight">{t('Quem você gostaria de encontrar novamente?')}</h1>
 
       <div className="mt-6 space-y-2">

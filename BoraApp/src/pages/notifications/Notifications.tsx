@@ -1,11 +1,14 @@
 import { t, useI18n } from '@/i18n';
 import { Bell } from 'lucide-react';
 
+import { BackButton } from '@/shared/ui/BackButton';
+
 export function Notifications() {
   useI18n();
   return (
-    <div className="bg-background px-5 pt-8">
-      <h1 className="text-2xl font-extrabold">{t('Notificações')}</h1>
+    <div className="bg-background px-5 pt-6">
+      <BackButton fallback="/home" />
+      <h1 className="mt-4 text-2xl font-extrabold">{t('Notificações')}</h1>
 
       <div className="mt-10 flex flex-col items-center text-center">
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface">

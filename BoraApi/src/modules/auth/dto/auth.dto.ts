@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsDateString,
@@ -20,34 +20,53 @@ import { Gender } from '../../users/entities/user.entity';
 import { CreateVenueDto } from '../../venues/dto/create-venue.dto';
 import { MIN_AGE } from '../auth.constants';
 
+/** Tira espaço sobrando no começo/fim antes de validar: teclado de celular e autopreenchimento
+ * costumam deixar um, e o `@IsPhoneNumber` recusa qualquer espaço nas pontas. */
+const Trim = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
+
+/** Mensagens mostradas embaixo de cada campo no app (traduzidas lá, em i18n/error-messages.ts). */
+export const AUTH_FIELD_MESSAGES = {
+  name: 'Informe seu nome (de 2 a 120 caracteres).',
+  birthDate: 'Informe uma data de nascimento válida.',
+  gender: 'Escolha uma opção de gênero.',
+  phone: 'Telefone inválido. Informe DDD e número.',
+  email: 'Informe um e-mail válido.',
+  password: 'A senha precisa ter pelo menos 8 caracteres.',
+  cpf: 'Informe o CPF.',
+  code: 'O código tem 6 dígitos',
+} as const;
+
 export class RegisterDto {
   @IsOptional()
   @IsEnum(['pt', 'es', 'en'])
   language?: 'pt' | 'es' | 'en';
 
-  @IsString()
-  @Length(2, 120)
+  @Trim()
+  @IsString({ message: AUTH_FIELD_MESSAGES.name })
+  @Length(2, 120, { message: AUTH_FIELD_MESSAGES.name })
   name: string;
 
-  @IsDateString()
+  @IsDateString({}, { message: AUTH_FIELD_MESSAGES.birthDate })
   @IsMinAge(MIN_AGE)
   birthDate: string;
 
-  @IsEnum(Gender)
+  @IsEnum(Gender, { message: AUTH_FIELD_MESSAGES.gender })
   gender: Gender;
 
-  @IsPhoneNumber('BR')
+  @Trim()
+  @IsPhoneNumber('BR', { message: AUTH_FIELD_MESSAGES.phone })
   phone: string;
 
-  @IsEmail()
+  @Trim()
+  @IsEmail({}, { message: AUTH_FIELD_MESSAGES.email })
   email: string;
 
-  @IsString()
-  @MinLength(8)
+  @IsString({ message: AUTH_FIELD_MESSAGES.password })
+  @MinLength(8, { message: AUTH_FIELD_MESSAGES.password })
   password: string;
 
   /** Obrigatório e único (uma conta de usuário por CPF); dígito verificador conferido no service. */
-  @IsString()
+  @IsString({ message: AUTH_FIELD_MESSAGES.cpf })
   cpf: string;
 
   @IsOptional()
@@ -63,8 +82,9 @@ export class RegisterBusinessDto {
   language?: 'pt' | 'es' | 'en';
 
   /** Nome do responsável pela conta. */
-  @IsString()
-  @Length(2, 120)
+  @Trim()
+  @IsString({ message: AUTH_FIELD_MESSAGES.name })
+  @Length(2, 120, { message: AUTH_FIELD_MESSAGES.name })
   name: string;
 
   /** Cadastro pelo Google: substitui e-mail e senha (o e-mail vem do token verificado). */
@@ -72,16 +92,18 @@ export class RegisterBusinessDto {
   @IsString()
   googleIdToken?: string;
 
+  @Trim()
   @ValidateIf((dto: RegisterBusinessDto) => !dto.googleIdToken)
-  @IsEmail()
+  @IsEmail({}, { message: AUTH_FIELD_MESSAGES.email })
   email?: string;
 
   @ValidateIf((dto: RegisterBusinessDto) => !dto.googleIdToken)
-  @IsString()
-  @MinLength(8)
+  @IsString({ message: AUTH_FIELD_MESSAGES.password })
+  @MinLength(8, { message: AUTH_FIELD_MESSAGES.password })
   password?: string;
 
-  @IsPhoneNumber('BR')
+  @Trim()
+  @IsPhoneNumber('BR', { message: AUTH_FIELD_MESSAGES.phone })
   phone: string;
 
   @IsString()
@@ -99,7 +121,8 @@ export class RegisterBusinessDto {
 }
 
 export class LoginDto {
-  @IsEmail()
+  @Trim()
+  @IsEmail({}, { message: AUTH_FIELD_MESSAGES.email })
   email: string;
 
   @IsString()
@@ -107,7 +130,7 @@ export class LoginDto {
 }
 
 export class ConfirmEmailVerificationDto {
-  @Matches(/^\d{6}$/, { message: 'O código tem 6 dígitos' })
+  @Matches(/^\d{6}$/, { message: AUTH_FIELD_MESSAGES.code })
   code: string;
 }
 
@@ -131,7 +154,28 @@ export class ChangePasswordDto {
   @IsString()
   currentPassword: string;
 
-  @IsString()
-  @MinLength(8)
+  @IsString({ message: AUTH_FIELD_MESSAGES.password })
+  @MinLength(8, { message: AUTH_FIELD_MESSAGES.password })
+  newPassword: string;
+}
+
+/** "Esqueci minha senha", passo 1: pede o código por e-mail. */
+export class ForgotPasswordDto {
+  @Trim()
+  @IsEmail({}, { message: AUTH_FIELD_MESSAGES.email })
+  email: string;
+}
+
+/** "Esqueci minha senha", passo 2: código recebido + senha nova. */
+export class ResetPasswordDto {
+  @Trim()
+  @IsEmail({}, { message: AUTH_FIELD_MESSAGES.email })
+  email: string;
+
+  @Matches(/^\d{6}$/, { message: AUTH_FIELD_MESSAGES.code })
+  code: string;
+
+  @IsString({ message: AUTH_FIELD_MESSAGES.password })
+  @MinLength(8, { message: AUTH_FIELD_MESSAGES.password })
   newPassword: string;
 }

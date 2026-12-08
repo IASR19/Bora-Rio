@@ -25,6 +25,7 @@ export function BudgetStep() {
 
   return (
     <PreferencesLayout
+      backTo="/preferences/age-distance"
       step={5}
       total={5}
       title={t('Faixa de preço')}

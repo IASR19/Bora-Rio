@@ -16,6 +16,7 @@ export function MusicStep() {
 
   return (
     <PreferencesLayout
+      backTo="/preferences/intentions"
       step={2}
       total={5}
       title={t('Seus interesses musicais')}

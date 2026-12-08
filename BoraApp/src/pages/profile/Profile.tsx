@@ -100,7 +100,8 @@ export function Profile() {
         {MENU.map((item) => (
           <button
             key={t(item.label)}
-            onClick={() => navigate(item.to)}
+            // Preferências avisam que vieram daqui: a 1ª etapa mostra o voltar pro Perfil.
+            onClick={() => navigate(item.to, { state: { from: 'profile' } })}
             className="flex w-full items-center justify-between px-4 py-3.5 text-sm font-medium"
           >
             {t(item.label)}

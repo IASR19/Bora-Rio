@@ -1,5 +1,5 @@
 import { t, useI18n } from '@/i18n';
-import { ArrowLeft, FileUp, PartyPopper, Store } from 'lucide-react';
+import { FileUp, PartyPopper, Store } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -7,10 +7,14 @@ import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { useAuth } from '@/context/AuthContext';
 import { useGoAfterLogin } from '@/hooks/useGoAfterLogin';
 import { geocodeWithFallback, lookupCep, type CepAddress } from '@/services/cep.service';
+import { fieldErrorSources } from '@/i18n/errors';
 import { ApiError } from '@/shared/api/client';
 import { VENUE_CATEGORY_OPTIONS } from '@/shared/constants/venue-categories';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
+import { FieldError, Input } from '@/shared/ui/Input';
+import { PasswordInput } from '@/shared/ui/PasswordInput';
+import { PasswordRules } from '@/shared/ui/PasswordRules';
 import { Select } from '@/shared/ui/Select';
 import type { User } from '@/types/domain';
 import {
@@ -21,7 +25,9 @@ import {
   formatCpf,
   readAsDataUrl,
 } from '@/utils/businessContract';
+import { cpfProblem, isValidBrazilPhone } from '@/utils/document';
 import { readGoogleCredential } from '@/utils/googleCredential';
+import { passwordErrors } from '@/utils/password';
 import { takePendingCheckin } from '@/utils/pendingCheckin';
 
 type AccountType = 'user' | 'business';
@@ -104,18 +110,19 @@ function AccountTypeCard({
   );
 }
 
-function BackButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={t('Voltar')}
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-    >
-      <ArrowLeft className="h-5 w-5" />
-    </button>
-  );
+/** Mesma idade mínima da API (auth.constants.ts `MIN_AGE`). */
+const MIN_AGE = 18;
+
+/** Data (AAAA-MM-DD, horário local) de quem faz `MIN_AGE` anos hoje: limite do campo de nascimento. */
+function maxBirthDate(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - MIN_AGE);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+/** Campos do cadastro de pessoa que mostram erro embaixo de si. */
+type UserField = 'name' | 'cpf' | 'birthDate' | 'gender' | 'phone' | 'email' | 'password' | 'confirmPassword';
+const USER_FIELDS: UserField[] = ['name', 'cpf', 'birthDate', 'gender', 'phone', 'email', 'password'];
 
 function UserForm({ onBack }: { onBack: () => void }) {
   useI18n();
@@ -129,28 +136,66 @@ function UserForm({ onBack }: { onBack: () => void }) {
     phone: '',
     email: '',
     password: '',
+    confirmPassword: '',
     cpf: '',
   });
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<UserField, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const setField = (field: keyof typeof form, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    // Mexeu no campo: o erro dele some até a próxima tentativa.
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
   const update = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    setField(field, e.target.value);
+  const fieldError = (field: UserField) => (fieldErrors[field] ? t(fieldErrors[field]!) : null);
+
+  /** Confere antes de enviar o que dá pra saber sem a API (e-mail/CPF repetido só ela sabe). */
+  const validate = (): Partial<Record<UserField, string>> => {
+    const errors: Partial<Record<UserField, string>> = {};
+    if (form.name.trim().length < 2) errors.name = 'Informe seu nome (de 2 a 120 caracteres).';
+    const cpf = cpfProblem(form.cpf);
+    if (cpf) errors.cpf = cpf;
+    if (form.birthDate && form.birthDate > maxBirthDate()) errors.birthDate = 'Você precisa ter pelo menos 18 anos';
+    if (!isValidBrazilPhone(form.phone)) errors.phone = 'Telefone inválido. Informe DDD e número.';
+    const passwords = passwordErrors(form.password, form.confirmPassword);
+    if (passwords.password) errors.password = passwords.password;
+    if (passwords.confirmation) errors.confirmPassword = passwords.confirmation;
+    return errors;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (form.cpf.replace(/\D/g, '').length !== 11) {
-      setError('Informe o CPF completo.');
-      return;
-    }
+    const errors = validate();
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
+
     setLoading(true);
     try {
-      await register({ ...form, cpf: form.cpf.replace(/\D/g, '') });
+      await register({
+        name: form.name.trim(),
+        birthDate: form.birthDate,
+        gender: form.gender,
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        cpf: form.cpf.replace(/\D/g, ''),
+      });
       const pending = takePendingCheckin();
       navigate('/verification', { replace: true, state: { next: pending ?? '/preferences/intentions' } });
     } catch (err) {
-      setError(err instanceof ApiError ? err.sourceMessage : 'Não foi possível criar sua conta.');
+      if (!(err instanceof ApiError)) {
+        setError('Não foi possível criar sua conta.');
+        return;
+      }
+      // Cada erro embaixo do seu campo; só o que não tem campo conhecido fica na mensagem geral.
+      const byField = fieldErrorSources(err.fieldErrors);
+      const mapped = Object.fromEntries(USER_FIELDS.filter((f) => byField[f]).map((f) => [f, byField[f]]));
+      setFieldErrors(mapped);
+      if (!Object.keys(mapped).length) setError(err.sourceMessage);
     } finally {
       setLoading(false);
     }
@@ -169,30 +214,78 @@ function UserForm({ onBack }: { onBack: () => void }) {
       <OrDivider />
 
       <form className="space-y-3" onSubmit={handleSubmit}>
-        <Input placeholder={t('Nome')} value={form.name} onChange={update('name')} required />
+        <Input
+          placeholder={t('Nome')}
+          value={form.name}
+          onChange={update('name')}
+          autoComplete="name"
+          error={fieldError('name')}
+          required
+        />
         <Input
           placeholder="CPF (000.000.000-00)"
           value={form.cpf}
-          onChange={(e) => setForm((prev) => ({ ...prev, cpf: formatCpf(e.target.value) }))}
+          onChange={(e) => setField('cpf', formatCpf(e.target.value))}
           inputMode="numeric"
+          error={fieldError('cpf')}
           required
         />
-        <Input
-          type="date"
-          placeholder={t('Data de nascimento')}
-          value={form.birthDate}
-          onChange={update('birthDate')}
-          required
-        />
+        <div>
+          <label htmlFor="register-birth-date" className="mb-1 block text-xs text-muted">
+            {t('Data de nascimento')}
+          </label>
+          <Input
+            id="register-birth-date"
+            type="date"
+            value={form.birthDate}
+            onChange={update('birthDate')}
+            max={maxBirthDate()}
+            error={fieldError('birthDate')}
+            required
+          />
+        </div>
         <Select value={form.gender} onChange={update('gender')}>
           <option value="undisclosed">{t('Prefiro não dizer')}</option>
           <option value="female">{t('Feminino')}</option>
           <option value="male">{t('Masculino')}</option>
           <option value="other">{t('Outro')}</option>
         </Select>
-        <Input placeholder="+55 21 90000-0000" value={form.phone} onChange={update('phone')} required />
-        <Input type="email" placeholder={t('E-mail')} value={form.email} onChange={update('email')} required />
-        <Input type="password" placeholder={t('Senha')} value={form.password} onChange={update('password')} required />
+        {fieldErrors.gender && <FieldError message={t(fieldErrors.gender)} />}
+        <Input
+          type="tel"
+          placeholder={t('Telefone com DDD')}
+          value={form.phone}
+          onChange={update('phone')}
+          autoComplete="tel"
+          error={fieldError('phone')}
+          required
+        />
+        <Input
+          type="email"
+          placeholder={t('E-mail')}
+          value={form.email}
+          onChange={update('email')}
+          autoComplete="email"
+          error={fieldError('email')}
+          required
+        />
+        <PasswordInput
+          placeholder={t('Senha')}
+          value={form.password}
+          onChange={update('password')}
+          autoComplete="new-password"
+          error={fieldError('password')}
+          required
+        />
+        <PasswordRules password={form.password} />
+        <PasswordInput
+          placeholder={t('Confirmar senha')}
+          value={form.confirmPassword}
+          onChange={update('confirmPassword')}
+          autoComplete="new-password"
+          error={fieldError('confirmPassword')}
+          required
+        />
         {error && <p className="text-sm text-destaque">{t(error)}</p>}
         <Button size="lg" className="w-full" type="submit" disabled={loading}>
           {loading ? t('Criando...') : t('Continuar')}
@@ -201,6 +294,10 @@ function UserForm({ onBack }: { onBack: () => void }) {
     </>
   );
 }
+
+/** Campos do passo 1 do comércio que mostram erro embaixo de si. */
+type BusinessAccessField = 'email' | 'password' | 'confirmPassword' | 'name' | 'phone';
+const BUSINESS_ACCESS_FIELDS: BusinessAccessField[] = ['email', 'password', 'name', 'phone'];
 
 function BusinessForm({
   onBack,
@@ -223,6 +320,7 @@ function BusinessForm({
     name: googleAccount?.name ?? '',
     email: '',
     password: '',
+    confirmPassword: '',
     phone: '',
     cnpj: '',
     venueName: '',
@@ -240,6 +338,8 @@ function BusinessForm({
     longitude: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Erros do passo 1 (acesso e responsável), mostrados embaixo de cada campo. */
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<BusinessAccessField, string>>>({});
   const [geoFailed, setGeoFailed] = useState(false);
   const latestCep = useRef('');
   const [loading, setLoading] = useState(false);
@@ -251,8 +351,11 @@ function BusinessForm({
     return () => clearInterval(id);
   }, [loading]);
 
-  const update = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+  const update = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    setFieldErrors((prev) => (field in prev ? { ...prev, [field]: undefined } : prev));
+  };
+  const fieldError = (field: BusinessAccessField) => (fieldErrors[field] ? t(fieldErrors[field]!) : null);
 
   /** Google com conta de comércio entra direto. Com conta de usuário, não: o comércio precisa de
    * outro e-mail, então sai da conta que acabou de entrar e avisa. */
@@ -320,11 +423,16 @@ function BusinessForm({
     e.preventDefault();
     setError(null);
     if (step === 1) {
-      const phoneDigits = form.phone.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-      if (phoneDigits.length < 10 || phoneDigits.length > 11) {
-        setError('Informe um telefone válido com DDD.');
-        return;
+      const errors: Partial<Record<BusinessAccessField, string>> = {};
+      if (!googleCredential) {
+        const passwords = passwordErrors(form.password, form.confirmPassword);
+        if (passwords.password) errors.password = passwords.password;
+        if (passwords.confirmation) errors.confirmPassword = passwords.confirmation;
       }
+      if (form.name.trim().length < 2) errors.name = 'Informe seu nome (de 2 a 120 caracteres).';
+      if (!isValidBrazilPhone(form.phone)) errors.phone = 'Telefone inválido. Informe DDD e número.';
+      setFieldErrors(errors);
+      if (Object.keys(errors).length) return;
       setStep(2);
       return;
     }
@@ -371,8 +479,10 @@ function BusinessForm({
     try {
       await registerBusiness({
         name: form.name.trim(),
-        ...(googleCredential ? { googleIdToken: googleCredential } : { email: form.email, password: form.password }),
-        phone: form.phone,
+        ...(googleCredential
+          ? { googleIdToken: googleCredential }
+          : { email: form.email.trim(), password: form.password }),
+        phone: form.phone.trim(),
         cnpj: form.cnpj.replace(/\D/g, ''),
         contractFile: await readAsDataUrl(file),
         venue: {
@@ -394,9 +504,25 @@ function BusinessForm({
         setStep(1);
         return;
       }
-      const message = err instanceof ApiError ? err.sourceMessage : 'Não foi possível criar sua conta.';
-      setError(message);
-      if (/e-?mail/i.test(message)) setStep(1);
+      if (!(err instanceof ApiError)) {
+        setError('Não foi possível criar sua conta.');
+        return;
+      }
+      // Erro de acesso/responsável volta pro passo 1, embaixo do campo; o resto fica na mensagem geral.
+      const byField = fieldErrorSources(err.fieldErrors);
+      // Com Google, e-mail e senha não aparecem na tela: o erro deles vai pra mensagem geral do passo 1.
+      const hidden = googleCredential ? (byField.email ?? byField.password) : undefined;
+      const visibleFields = BUSINESS_ACCESS_FIELDS.filter(
+        (f) => byField[f] && !(googleCredential && (f === 'email' || f === 'password')),
+      );
+      if (visibleFields.length || hidden) {
+        setFieldErrors(Object.fromEntries(visibleFields.map((f) => [f, byField[f]])));
+        if (hidden) setError(hidden);
+        setStep(1);
+        return;
+      }
+      setError(byField.cnpj ?? err.sourceMessage);
+      if (byField.cnpj) setStep(2);
     } finally {
       setLoading(false);
     }
@@ -445,14 +571,25 @@ function BusinessForm({
                   placeholder={t('E-mail do comércio')}
                   value={form.email}
                   onChange={update('email')}
+                  autoComplete="email"
+                  error={fieldError('email')}
                   required
                 />
-                <Input
-                  type="password"
+                <PasswordInput
                   placeholder={t('Senha')}
                   value={form.password}
                   onChange={update('password')}
-                  minLength={8}
+                  autoComplete="new-password"
+                  error={fieldError('password')}
+                  required
+                />
+                <PasswordRules password={form.password} />
+                <PasswordInput
+                  placeholder={t('Confirmar senha')}
+                  value={form.confirmPassword}
+                  onChange={update('confirmPassword')}
+                  autoComplete="new-password"
+                  error={fieldError('confirmPassword')}
                   required
                 />
               </>
@@ -461,10 +598,19 @@ function BusinessForm({
               placeholder={t('Nome do responsável')}
               value={form.name}
               onChange={update('name')}
-              minLength={2}
+              autoComplete="name"
+              error={fieldError('name')}
               required
             />
-            <Input placeholder="+55 21 90000-0000" value={form.phone} onChange={update('phone')} required />
+            <Input
+              type="tel"
+              placeholder={t('Telefone com DDD')}
+              value={form.phone}
+              onChange={update('phone')}
+              autoComplete="tel"
+              error={fieldError('phone')}
+              required
+            />
           </>
         )}
 

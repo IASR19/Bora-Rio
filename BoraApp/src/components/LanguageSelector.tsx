@@ -189,7 +189,7 @@ export function LanguageSelector({ className }: { className?: string }) {
 }
 
 /** Rotas públicas do app (antes de entrar) que não têm cabeçalho próprio. */
-const PUBLIC_APP_ROUTES = ['/welcome', '/how-it-works', '/permissions', '/login', '/register', '/verification', '/complete-profile'];
+const PUBLIC_APP_ROUTES = ['/welcome', '/how-it-works', '/permissions', '/login', '/forgot-password', '/register', '/verification', '/complete-profile'];
 
 export function isPublicAppRoute(pathname: string) {
   return PUBLIC_APP_ROUTES.includes(pathname);

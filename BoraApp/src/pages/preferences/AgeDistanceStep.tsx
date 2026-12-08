@@ -14,6 +14,7 @@ export function AgeDistanceStep() {
 
   return (
     <PreferencesLayout
+      backTo="/preferences/venue-types"
       step={4}
       total={5}
       title={t('Faixa etária e distância')}

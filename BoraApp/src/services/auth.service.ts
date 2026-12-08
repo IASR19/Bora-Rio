@@ -80,6 +80,21 @@ export const authService = {
       body: { code },
     }),
 
+  /** "Esqueci minha senha": a resposta é a mesma exista ou não a conta. `devCode` só fora de produção. */
+  forgotPassword: (email: string) =>
+    apiFetch<{ retryInSeconds: number; devCode?: string }>('/auth/password/forgot', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    }),
+
+  resetPassword: (email: string, code: string, newPassword: string) =>
+    apiFetch<{ success: boolean }>('/auth/password/reset', {
+      method: 'POST',
+      body: { email, code, newPassword },
+      auth: false,
+    }),
+
   changePassword: (currentPassword: string, newPassword: string) =>
     apiFetch<{ success: boolean }>('/auth/password', { method: 'PATCH', body: { currentPassword, newPassword } }),
 };

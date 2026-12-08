@@ -11,6 +11,7 @@ import { UsersModule } from '../users/users.module';
 import { VenuesModule } from '../venues/venues.module';
 import { AuthController } from './controllers/auth.controller';
 import { EmailVerification } from './entities/email-verification.entity';
+import { PasswordResetCode } from './entities/password-reset-code.entity';
 import { AuthService } from './services/auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
@@ -20,7 +21,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     VenuesModule,
     PassportModule,
     SharedModule,
-    TypeOrmModule.forFeature([EmailVerification, User, AdminAudit]),
+    TypeOrmModule.forFeature([EmailVerification, PasswordResetCode, User, AdminAudit]),
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),

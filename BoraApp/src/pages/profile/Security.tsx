@@ -1,5 +1,5 @@
 import { t, useI18n } from '@/i18n';
-import { ArrowLeft, BadgeCheck } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -7,9 +7,13 @@ import { useAuth } from '@/context/AuthContext';
 import { authService } from '@/services/auth.service';
 import { usersService } from '@/services/users.service';
 import { ApiError } from '@/shared/api/client';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { PasswordInput } from '@/shared/ui/PasswordInput';
+import { PasswordRules } from '@/shared/ui/PasswordRules';
 import { resizeImageToBase64 } from '@/utils/image';
+import { passwordErrors } from '@/utils/password';
 
 const SELFIE_SIZE = 400;
 
@@ -29,6 +33,8 @@ export function Security() {
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [newPasswordErrors, setNewPasswordErrors] = useState<{ password?: string; confirmation?: string }>({});
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
@@ -76,12 +82,16 @@ export function Security() {
     e.preventDefault();
     setPasswordError(null);
     setPasswordSuccess(false);
+    const local = passwordErrors(newPassword, confirmPassword);
+    setNewPasswordErrors(local);
+    if (local.password || local.confirmation) return;
     setPasswordLoading(true);
     try {
       await authService.changePassword(currentPassword, newPassword);
       setPasswordSuccess(true);
       setCurrentPassword('');
       setNewPassword('');
+      setConfirmPassword('');
     } catch (err) {
       setPasswordError(err instanceof ApiError ? err.sourceMessage : 'Não foi possível trocar a senha.');
     } finally {
@@ -104,12 +114,7 @@ export function Security() {
 
   return (
     <div className="bg-background px-5 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/profile" />
 
       <h1 className="mt-4 text-2xl font-extrabold">{t('Segurança')}</h1>
 
@@ -118,22 +123,31 @@ export function Security() {
         <p className="text-xs text-muted">
           {' '}
           {t(
-            'Se você entra pelo Google, sua conta não tem senha — essa troca só funciona pra quem cadastrou com e-mail.',
+            'Se você entra pelo Google, sua conta não tem senha. Para criar uma, use "Esqueci minha senha" na tela de login.',
           )}{' '}
         </p>
-        <Input
-          type="password"
+        <PasswordInput
           placeholder={t('Senha atual')}
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
+          autoComplete="current-password"
           required
         />
-        <Input
-          type="password"
+        <PasswordInput
           placeholder={t('Nova senha')}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          minLength={8}
+          autoComplete="new-password"
+          error={newPasswordErrors.password ? t(newPasswordErrors.password) : null}
+          required
+        />
+        <PasswordRules password={newPassword} />
+        <PasswordInput
+          placeholder={t('Confirmar senha')}
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          autoComplete="new-password"
+          error={newPasswordErrors.confirmation ? t(newPasswordErrors.confirmation) : null}
           required
         />
         {passwordError && <p className="text-sm text-destaque">{t(passwordError)}</p>}

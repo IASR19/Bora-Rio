@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -37,8 +37,9 @@ import {
 } from '../auth-errors';
 import { LoginDto, RegisterBusinessDto, RegisterDto } from '../dto/auth.dto';
 import { EmailVerification } from '../entities/email-verification.entity';
+import { PasswordResetCode } from '../entities/password-reset-code.entity';
 import { JwtPayload } from '../types/jwt-payload.type';
-import { buildVerificationEmail } from '../verification-email';
+import { buildPasswordResetEmail, buildVerificationEmail } from '../verification-email';
 
 interface GoogleIdentity {
   email: string;
@@ -53,6 +54,24 @@ export interface EmailVerificationRequest {
   retryInSeconds: number;
   /** Só para o controller devolver fora de produção. */
   code?: string;
+}
+
+/** Resposta do "Esqueci minha senha": a mesma exista ou não a conta (ninguém descobre e-mails
+ * cadastrados por ela). `code` só serve para o controller devolver fora de produção. */
+export interface PasswordResetRequest {
+  retryInSeconds: number;
+  code?: string;
+}
+
+/** Impressão do código guardada no banco; o `userId` entra pra o mesmo código não dar o mesmo hash em contas diferentes. */
+function hashResetCode(userId: string, code: string): string {
+  return createHash('sha256').update(`${userId}:${code}`).digest('hex');
+}
+
+function sameHash(a: string, b: string): boolean {
+  const left = Buffer.from(a, 'hex');
+  const right = Buffer.from(b, 'hex');
+  return left.length === right.length && timingSafeEqual(left, right);
 }
 
 export interface TokenPair {
@@ -74,6 +93,8 @@ export class AuthService {
     private readonly mailService: MailService,
     @InjectRepository(EmailVerification)
     private readonly verificationRepository: Repository<EmailVerification>,
+    @InjectRepository(PasswordResetCode)
+    private readonly passwordResetRepository: Repository<PasswordResetCode>,
   ) {}
 
   /** Cadastro de conta `user`. CPF obrigatório, válido e único (uma conta por pessoa). */
@@ -403,5 +424,91 @@ export class AuthService {
     });
 
     if (!confirmed) throw new InvalidVerificationCodeException();
+  }
+
+  /**
+   * "Esqueci minha senha", passo 1: manda um código de 6 dígitos ao e-mail, se ele tiver conta.
+   * A resposta é sempre a mesma (inclusive dentro da espera de 60 s) para a tela não revelar quais
+   * e-mails estão cadastrados. Falha no envio também não aparece pra quem pediu: o código é apagado
+   * (não trava o "reenviar") e o erro fica no log do MailService.
+   */
+  async requestPasswordReset(email: string): Promise<PasswordResetRequest> {
+    const response: PasswordResetRequest = { retryInSeconds: EMAIL_CODE_COOLDOWN_SECONDS };
+    const account = await this.usersService.findByEmail(email);
+    if (!account) return response;
+
+    const pending = await this.dataSource.transaction(async (manager) => {
+      // Trava a linha do usuário: dois pedidos simultâneos não geram dois códigos.
+      const user = await manager.findOne(User, { where: { id: account.id }, lock: { mode: 'pessimistic_write' } });
+      if (!user) return null;
+
+      const repository = manager.getRepository(PasswordResetCode);
+      const last = await repository.findOne({ where: { userId: user.id, consumed: false }, order: { createdAt: 'DESC' } });
+      if (last && Date.now() - last.createdAt.getTime() < EMAIL_CODE_COOLDOWN_SECONDS * 1000) return null;
+
+      // Só o código mais novo vale.
+      await repository.update({ userId: user.id, consumed: false }, { consumed: true });
+      const code = randomInt(100000, 1000000).toString();
+      const expiresAt = new Date(Date.now() + VERIFICATION_CODE_TTL_MINUTES * 60_000);
+      const row = await repository.save(repository.create({ userId: user.id, codeHash: hashResetCode(user.id, code), expiresAt }));
+      return { user, code, rowId: row.id };
+    });
+    if (!pending) return response;
+
+    try {
+      await this.mailService.send(
+        buildPasswordResetEmail(pending.user.email, pending.user.name, pending.code, pending.user.language),
+      );
+    } catch {
+      await this.passwordResetRepository.delete({ id: pending.rowId });
+      return response;
+    }
+    return this.exposesDevResetCode() ? { ...response, code: pending.code } : response;
+  }
+
+  /**
+   * A rota é pública: devolver o código na resposta deixaria qualquer um redefinir a senha de
+   * qualquer conta. Só vale no desenvolvimento local, onde não há e-mail configurado e o código
+   * não chegaria de outro jeito. Um ambiente de teste com Resend recebe o código só por e-mail.
+   */
+  private exposesDevResetCode(): boolean {
+    return process.env.NODE_ENV !== 'production' && !this.configService.get<string>('RESEND_API_KEY');
+  }
+
+  /**
+   * "Esqueci minha senha", passo 2: confere o código mais recente e troca a senha. Erro conta
+   * tentativa; no limite o código é invalidado. Acertar o código prova que a pessoa é dona do
+   * e-mail, então ele fica confirmado. Conta só-Google também pode: passa a ter senha.
+   */
+  async resetPassword(email: string, code: string, newPassword: string): Promise<void> {
+    const account = await this.usersService.findByEmail(email);
+    if (!account) throw new InvalidVerificationCodeException();
+
+    // A tentativa errada precisa ser gravada, então a transação devolve o resultado e o erro é lançado depois.
+    const reset = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(PasswordResetCode);
+      const row = await repository.findOne({
+        where: { userId: account.id, consumed: false },
+        order: { createdAt: 'DESC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!row || row.expiresAt.getTime() < Date.now()) return false;
+
+      if (!sameHash(row.codeHash, hashResetCode(account.id, code))) {
+        row.attempts += 1;
+        if (row.attempts >= EMAIL_CODE_MAX_ATTEMPTS) row.consumed = true;
+        await repository.save(row);
+        return false;
+      }
+
+      // O hash (caro) só depois de o código bater: tentativa errada na rota pública não custa bcrypt.
+      const passwordHash = await bcrypt.hash(newPassword, 10);
+      row.consumed = true;
+      await repository.save(row);
+      await manager.update(User, { id: account.id }, { passwordHash, emailVerified: true });
+      return true;
+    });
+
+    if (!reset) throw new InvalidVerificationCodeException();
   }
 }

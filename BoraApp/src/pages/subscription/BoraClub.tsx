@@ -2,6 +2,7 @@ import { t, useI18n } from '@/i18n';
 import { Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 
 const BENEFITS = [
@@ -18,8 +19,9 @@ export function BoraClub() {
   const navigate = useNavigate();
 
   return (
-    <div className="app-shell flex min-h-dvh flex-col justify-between bg-background px-6 pb-10 pt-14">
+    <div className="app-shell flex min-h-dvh flex-col justify-between bg-background px-6 pb-10 pt-6">
       <div>
+        <BackButton fallback="/profile" className="mb-6" />
         <p className="text-xs font-bold uppercase tracking-widest text-muted">{t('Assinatura')}</p>
         <h1 className="mt-1 gradient-text text-3xl font-extrabold">BORA CLUB</h1>
 

@@ -17,7 +17,7 @@ import { User } from './entities/user.entity';
 export type UserMe = User & { businessVenueId: string | null };
 
 export const cpfTakenException = () =>
-  new BusinessException('Esse CPF já está associado a outra conta', CommonErrorCodes.DUPLICATED_RESOURCE);
+  new BusinessException('Esse CPF já está associado a outra conta', CommonErrorCodes.DUPLICATED_RESOURCE, 'cpf');
 
 @Injectable()
 export class UsersService {
@@ -114,10 +114,16 @@ export class UsersService {
     return Object.assign(view, { impersonation: admin ? { adminId: admin.id, adminName: admin.name } : null });
   }
 
-  /** CPF só com dígitos e dígito verificador válido. */
+  /** CPF só com dígitos e dígito verificador válido. Faltando número é "incompleto", não "inválido",
+   * pra pessoa saber o que corrigir. */
   normalizeCpf(raw: string): string {
     const digits = raw.replace(/\D/g, '');
-    if (!isValidCpf(digits)) throw new BusinessException('CPF inválido');
+    if (digits.length < 11) {
+      throw new BusinessException('CPF incompleto. Digite os 11 números.', undefined, 'cpf');
+    }
+    if (!isValidCpf(digits)) {
+      throw new BusinessException('CPF inválido. Confira os números digitados.', undefined, 'cpf');
+    }
     return digits;
   }
 

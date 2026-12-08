@@ -1,9 +1,10 @@
 import { t, useI18n } from '@/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Heart } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { deuBoraService } from '@/services/deu-bora.service';
+import { BackButton } from '@/shared/ui/BackButton';
 
 export function Matches() {
   useI18n();
@@ -12,12 +13,7 @@ export function Matches() {
 
   return (
     <div className="bg-background px-5 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <BackButton fallback="/profile" />
 
       <h1 className="mt-4 text-2xl font-extrabold">{t('Conexões')}</h1>
       <p className="mt-1 text-sm text-muted">{t('Deu Bora — interesse mútuo depois de um evento.')}</p>

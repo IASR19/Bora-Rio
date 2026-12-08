@@ -1817,9 +1817,31 @@ export const translations: Record<string, { en: string; es: string }> = {
     en: "Push notifications aren't available in this version yet. Soon you'll be able to choose which ones to receive.",
     es: 'Las notificaciones push aún no están disponibles. Pronto podrás elegir cuáles recibir.',
   },
-  'Se você entra pelo Google, sua conta não tem senha — essa troca só funciona pra quem cadastrou com e-mail.': {
-    en: 'Google sign-in accounts have no password. This option is for accounts created with email.',
-    es: 'Las cuentas de Google no tienen contraseña. Esta opción es para quienes se registraron con correo.',
+  'Se você entra pelo Google, sua conta não tem senha. Para criar uma, use "Esqueci minha senha" na tela de login.': {
+    en: 'Google sign-in accounts have no password. To create one, use "Forgot my password" on the sign-in screen.',
+    es: 'Las cuentas de Google no tienen contraseña. Para crear una, usa "Olvidé mi contraseña" en la pantalla de inicio de sesión.',
+  },
+  // Senha: mostrar, regras, confirmar e "Esqueci minha senha".
+  'Pelo menos 8 caracteres': { en: 'At least 8 characters', es: 'Al menos 8 caracteres' },
+  'Mostrar senha': { en: 'Show password', es: 'Mostrar contraseña' },
+  'Ocultar senha': { en: 'Hide password', es: 'Ocultar contraseña' },
+  'Confirmar senha': { en: 'Confirm password', es: 'Confirmar contraseña' },
+  'Telefone com DDD': { en: 'Phone with area code', es: 'Teléfono con código de área' },
+  'Esqueci minha senha': { en: 'Forgot my password', es: 'Olvidé mi contraseña' },
+  'Digite o e-mail da sua conta. Vamos enviar um código para você criar uma senha nova.': {
+    en: "Enter your account email. We'll send you a code to create a new password.",
+    es: 'Escribe el correo de tu cuenta. Te enviaremos un código para crear una contraseña nueva.',
+  },
+  'Enviar código': { en: 'Send code', es: 'Enviar código' },
+  'Crie uma senha nova': { en: 'Create a new password', es: 'Crea una contraseña nueva' },
+  'Se {email} tiver conta no BORA, enviamos um código de 6 dígitos para ele.': {
+    en: 'If {email} has a BORA account, we sent a 6-digit code to it.',
+    es: 'Si {email} tiene cuenta en BORA, le enviamos un código de 6 dígitos.',
+  },
+  'Salvar nova senha': { en: 'Save new password', es: 'Guardar contraseña nueva' },
+  'Senha redefinida. Entre com a nova senha.': {
+    en: 'Password reset. Sign in with your new password.',
+    es: 'Contraseña restablecida. Inicia sesión con tu contraseña nueva.',
   },
   'Telefone confirmado + CPF + uma selfie liberam publicar evento na hora, mesmo em local novo, sem esperar check-in de ninguém.':
     {

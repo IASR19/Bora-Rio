@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 
 import { AppModule } from './app.module';
+import { validationExceptionFactory } from './common/utils/validation-errors';
 
 /**
  * Monta a aplicação Nest com toda a configuração compartilhada (prefixo, segurança,
@@ -33,6 +34,7 @@ export async function createApp(): Promise<NestExpressApplication> {
       whitelist: true,
       transform: true,
       forbidNonWhitelisted: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
 

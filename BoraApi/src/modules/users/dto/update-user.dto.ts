@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsDateString,
@@ -12,6 +13,7 @@ import {
 
 import { IsMinAge } from '../../../shared/validators/min-age.validator';
 import { MIN_AGE } from '../../auth/auth.constants';
+import { AUTH_FIELD_MESSAGES } from '../../auth/dto/auth.dto';
 import { Gender } from '../entities/user.entity';
 
 export class UpdateUserDto {
@@ -45,7 +47,9 @@ export class UpdateUserDto {
   longitude?: number;
 
   @IsOptional()
-  @IsPhoneNumber('BR')
+  // Espaço nas pontas (teclado/autopreenchimento) faz o `@IsPhoneNumber` recusar um número válido.
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsPhoneNumber('BR', { message: AUTH_FIELD_MESSAGES.phone })
   phone?: string;
 
   @IsOptional()

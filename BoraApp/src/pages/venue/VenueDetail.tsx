@@ -2,15 +2,16 @@ import { domainLabel } from '@/i18n/domain-label';
 import { t, useI18n } from '@/i18n';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Heart, MapPin, Share2 } from 'lucide-react';
+import { Heart, MapPin, Share2 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 import { EventCard } from '@/components/EventCard';
 import { eventsService } from '@/services/events.service';
 import { favoritesService } from '@/services/favorites.service';
 import { venuesService } from '@/services/venues.service';
 import { venueCategoryLabel } from '@/shared/constants/venue-categories';
+import { BackButton } from '@/shared/ui/BackButton';
 import { CoverImage } from '@/shared/ui/CoverImage';
 import { ScoreBadge } from '@/shared/ui/ScoreBadge';
 import { cn } from '@/utils/cn';
@@ -22,7 +23,6 @@ import { LocationTab } from './tabs/LocationTab';
 export function VenueDetail() {
   useI18n();
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [shareCopied, setShareCopied] = useState(false);
   const [favoritePending, setFavoritePending] = useState(false);
@@ -81,12 +81,7 @@ export function VenueDetail() {
       <div className="relative h-64 w-full bg-bora-gradient-soft">
         <CoverImage src={venue.coverImageUrl} alt={venue.name} />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur"
-          >
-            <ArrowLeft className="h-5 w-5 text-white" />
-          </button>
+          <BackButton fallback="/home" variant="overlay" />
           <div className="flex gap-2">
             <button
               onClick={handleShare}

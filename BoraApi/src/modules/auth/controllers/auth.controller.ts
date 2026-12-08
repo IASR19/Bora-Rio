@@ -1,4 +1,4 @@
-import { Body, Controller, Patch, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Patch, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 
@@ -11,10 +11,12 @@ import { Public } from '../decorators/public.decorator';
 import {
   ChangePasswordDto,
   ConfirmEmailVerificationDto,
+  ForgotPasswordDto,
   GoogleLoginDto,
   LoginDto,
   RegisterBusinessDto,
   RegisterDto,
+  ResetPasswordDto,
 } from '../dto/auth.dto';
 import { assertNotImpersonating } from '../impersonation';
 import { AuthService } from '../services/auth.service';
@@ -104,6 +106,25 @@ export class AuthController {
   async changePassword(@Body() dto: ChangePasswordDto, @CurrentUser() user: JwtPayload) {
     assertNotImpersonating(user);
     await this.authService.changePassword(user.sub, dto.currentPassword, dto.newPassword);
+    return { success: true };
+  }
+
+  /** "Esqueci minha senha": manda o código ao e-mail. Mesma resposta exista ou não a conta. */
+  @Public()
+  @Post('password/forgot')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    // `code` só vem no desenvolvimento local sem e-mail configurado (ver AuthService.exposesDevResetCode).
+    const { code, ...result } = await this.authService.requestPasswordReset(dto.email);
+    return { ...result, ...(code ? { devCode: code } : {}) };
+  }
+
+  /** "Esqueci minha senha": código recebido + senha nova. Não faz login; o app leva pro Login. */
+  @Public()
+  @Post('password/reset')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    await this.authService.resetPassword(dto.email, dto.code, dto.newPassword);
     return { success: true };
   }
 

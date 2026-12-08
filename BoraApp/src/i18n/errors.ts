@@ -66,6 +66,20 @@ export function apiErrorSource(message: unknown, status: number, errorCode?: str
   return 'Não foi possível concluir a solicitação.';
 }
 
+/**
+ * `fieldErrors` da API → mensagem (fonte em PT, traduzida com `t` na tela) de cada campo, só a
+ * primeira por campo. Mensagem sem tradução (ex.: texto em inglês de outra validação) vira um
+ * aviso genérico do campo, pra não aparecer texto cru do servidor.
+ */
+export function fieldErrorSources(fieldErrors?: { field: string; message: string }[]): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const { field, message } of fieldErrors ?? []) {
+    if (result[field]) continue;
+    result[field] = aliases[message] ?? (translations[message] ? message : 'Confira este campo.');
+  }
+  return result;
+}
+
 export function translateApiError(message: unknown, status: number, errorCode?: string): string {
   const pattern = matchPattern(message);
   if (pattern) return t(pattern.template, pattern.params);

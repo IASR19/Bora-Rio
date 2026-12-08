@@ -82,6 +82,15 @@ Toda conta (usuário ou comércio) confirma o e-mail com um código de 6 dígito
 - **Sem Resend configurado:** em produção o envio falha com aviso na tela. Fora de produção, o código vai no log e na resposta (`devCode`), e o app mostra "Código de teste" no modo de desenvolvimento.
 - **Limite:** o bloqueio é feito pelas telas do app. A API ainda não recusa chamadas de contas não confirmadas.
 
+### Esqueci minha senha
+
+- **Fluxo:** o link "Esqueci minha senha" do login abre `/forgot-password`. A tela pede o código (`POST /auth/password/forgot`, com o e-mail) e depois o código com a senha nova (`POST /auth/password/reset`). As duas rotas são públicas.
+- **Regras:** as mesmas do código de confirmação (10 minutos, 60 s entre envios, só o mais recente vale, cinco tentativas). O código fica salvo só como hash, na tabela `password_reset_codes`.
+- **Privacidade:** o pedido de código responde sempre igual, exista ou não a conta, para a tela não revelar quais e-mails estão cadastrados.
+- **Código de teste:** como as rotas são públicas, o código só volta na resposta (`devCode`) fora de produção **e** sem `RESEND_API_KEY`. Um ambiente de teste com Resend recebe o código só por e-mail.
+- **Efeito:** redefinir a senha também confirma o e-mail. Conta que só entrava pelo Google passa a ter senha.
+- **Limite:** sessões já abertas em outros aparelhos continuam valendo até vencer, porque o refresh token não fica salvo no banco.
+
 ## Semântica dos indicadores
 
 O período filtra eventos pela data de início, usuários pela data de cadastro e check-ins pela data de realização **em eventos que também atendam aos filtros de eventos**. As datas usam o fuso de São Paulo. Locais representam o catálogo atual e respeitam localização/categoria, não período nem status de eventos. O gráfico diário mostra até 30 dias com atividade; cidades mostram as dez maiores contagens.

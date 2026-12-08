@@ -1,8 +1,10 @@
 import { t, useI18n } from '@/i18n';
 import QrScanner from 'qr-scanner';
-import { ArrowLeft, Flashlight, FlashlightOff } from 'lucide-react';
+import { Flashlight, FlashlightOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { BackButton } from '@/shared/ui/BackButton';
 
 const BORA_HOSTS = ['bora.eztechin.com.br'];
 
@@ -80,14 +82,7 @@ export function Scan() {
       <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" muted playsInline />
 
       <div className="relative z-10 flex items-center justify-between px-5 pt-6">
-        <button
-          type="button"
-          aria-label={t('Voltar')}
-          onClick={() => navigate(-1)}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+        <BackButton fallback="/home" variant="overlay" />
         {hasFlash && (
           <button
             type="button"
